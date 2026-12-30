@@ -1,49 +1,51 @@
 # System Architecture — MedVision AI (RADiX)
 
-This document describes the 7-layer architecture implemented across `frontend/`, `backend/`, `ml/`, `src/`, `nginx/`, and MongoDB. All components, symbols, and flows below map directly to existing repository code.
+> [!NOTE]
+> This document details the 7-layer software, ML, explainability, persistence, and security architecture implemented across `frontend/`, `backend/`, `ml/`, `src/`, `nginx/`, and MongoDB. All components, symbols, and flows below map directly to existing repository code.
 
 ---
 
 ## 1. High-Level System Architecture
 
 ```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'background': '#0B1020', 'primaryColor': '#111827', 'primaryTextColor': '#F8FAFC', 'primaryBorderColor': '#2563EB', 'lineColor': '#22D3EE'}}}%%
 flowchart TB
-    subgraph L1["Layer 1: Frontend (React 18 + TypeScript + Vite)"]
-        UI["AppShell, Pages & Components"]
-        Client["apiClient.ts (Bearer JWT + Session Storage + Structured Error Mapper)"]
+    subgraph L1["Layer 1: Presentation Layer (React 18 + TypeScript + Vite)"]
+        UI["AppShell, Analysis Workspace & Visualization Components"]
+        Client["apiClient.ts (Bearer JWT + Session Storage + Error Mapper)"]
     end
 
     subgraph L2["Layer 2: FastAPI API & Security Middleware"]
         MW["SecurityHeadersAndObservabilityMiddleware + SlidingWindowRateLimiter"]
-        Routes["Routes: health, model, auth, validate, analyze, explain, history, metrics"]
+        Routes["REST Routes: health, model, auth, validate, analyze, explain, history, metrics"]
     end
 
     subgraph L3["Layer 3: Application Services"]
-        ValSvc["ValidationService (read_bounded_upload + PHI scrubbing)"]
-        InfSvc["InferenceService (Bounded Async Semaphore + Timing Telemetry)"]
-        ExpSvc["ExplainabilityService (Param Pre-Check + Grad-CAM Invocation)"]
-        AuthSvc["AuthService (scrypt + HS256 JWT + RBAC)"]
-        TmpStore["TemporaryResultStore (Bounded In-Memory TTL + save_token)"]
+        ValSvc["ValidationService\n(read_bounded_upload + PHI Scrubbing)"]
+        InfSvc["InferenceService\n(Bounded Async Semaphore + Timings)"]
+        ExpSvc["ExplainabilityService\n(Param Pre-Check + Grad-CAM Invocation)"]
+        AuthSvc["AuthService\n(scrypt + HS256 JWT + RBAC)"]
+        TmpStore["TemporaryResultStore\n(Bounded In-Memory TTL + save_token)"]
     end
 
     subgraph L4["Layer 4: ML Inference Core"]
-        Prep["Phase 2 Preprocessing (224x224 RGB, mean=0.50591, std=0.25116)"]
-        Mgr["DenseNetModelManager (CPU Singleton + SHA-256 Verification)"]
+        Prep["Phase 2 Preprocessing\n(224x224 RGB, mean=0.50591, std=0.25116)"]
+        Mgr["DenseNetModelManager\n(CPU Singleton + SHA-256 Verification)"]
     end
 
     subgraph L5["Layer 5: Explainability & Validation Engines"]
-        V4["4-Tier Validation Pipeline (src/validation/)"]
-        CAM["DenseNetGradCAM (src/explainability/gradcam.py @ model.features.norm5)"]
+        V4["4-Tier Validation Pipeline\n(src/validation/)"]
+        CAM["DenseNetGradCAM\n(src/explainability/gradcam.py @ model.features.norm5)"]
     end
 
-    subgraph L6["Layer 6: Persistence (MongoDB)"]
-        Repo["AnalysisHistoryRepository (Nested Sanitization + owner_id Filter)"]
+    subgraph L6["Layer 6: Data & Persistence Layer (MongoDB)"]
+        Repo["AnalysisHistoryRepository\n(Recursive Sanitization + owner_id Filter)"]
         ColUsers["Collection: users"]
-        ColHist["Collection: analysis_history (Sanitized Scores & Metadata Only)"]
+        ColHist["Collection: analysis_history\n(Sanitized Scores & Metadata Only)"]
     end
 
     UI --> Client
-    Client -->|HTTP REST JSON / Multipart| MW
+    Client -->|"HTTP REST JSON / Multipart"| MW
     MW --> Routes
     Routes --> AuthSvc
     Routes --> ValSvc
@@ -62,6 +64,30 @@ flowchart TB
     Routes --> Repo
     AuthSvc --> ColUsers
     Repo --> ColHist
+
+    classDef fe fill:#111827,stroke:#2563EB,stroke-width:2px,color:#F8FAFC
+    classDef api fill:#111827,stroke:#22D3EE,stroke-width:2px,color:#F8FAFC
+    classDef svc fill:#111827,stroke:#1D4ED8,stroke-width:1.5px,color:#F8FAFC
+    classDef sec fill:#1E293B,stroke:#64748B,stroke-width:1.5px,color:#F8FAFC
+    classDef ml fill:#1E1B4B,stroke:#8B5CF6,stroke-width:2px,color:#F8FAFC
+    classDef xai fill:#162032,stroke:#22D3EE,stroke-width:2px,color:#F8FAFC
+    classDef db fill:#042F2E,stroke:#14B8A6,stroke-width:2px,color:#F8FAFC
+
+    class UI,Client fe
+    class MW,Routes api
+    class AuthSvc sec
+    class ValSvc,InfSvc,ExpSvc svc
+    class Prep,Mgr ml
+    class V4 svc
+    class CAM xai
+    class TmpStore,Repo,ColUsers,ColHist db
+
+    style L1 fill:#0B1020,stroke:#2563EB,stroke-width:1.5px,color:#94A3B8
+    style L2 fill:#0B1020,stroke:#22D3EE,stroke-width:1.5px,color:#94A3B8
+    style L3 fill:#0B1020,stroke:#1D4ED8,stroke-width:1.5px,color:#94A3B8
+    style L4 fill:#0B1020,stroke:#8B5CF6,stroke-width:1.5px,color:#94A3B8
+    style L5 fill:#0B1020,stroke:#8B5CF6,stroke-width:1.5px,color:#94A3B8
+    style L6 fill:#0B1020,stroke:#14B8A6,stroke-width:1.5px,color:#94A3B8
 ```
 
 ---
@@ -104,12 +130,13 @@ flowchart TB
 ## 3. End-to-End Prediction & Explicit Save Sequence
 
 ```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'background': '#0B1020', 'primaryColor': '#111827', 'primaryBorderColor': '#2563EB', 'primaryTextColor': '#F8FAFC', 'actorBkg': '#111827', 'actorBorder': '#22D3EE', 'actorTextColor': '#F8FAFC', 'signalColor': '#22D3EE', 'signalTextColor': '#F8FAFC', 'noteBkgColor': '#1E293B', 'noteBorderColor': '#8B5CF6', 'noteTextColor': '#F8FAFC', 'activationBkgColor': '#1E293B', 'activationBorderColor': '#2563EB'}}}%%
 sequenceDiagram
     autonumber
     participant UI as React Frontend
-    participant API as FastAPI /analyze & /history/save
-    participant Val as Validation & Content Screening
-    participant ML as Preprocessing + DenseNet-121
+    participant API as FastAPI Gateway
+    participant Val as Validation Pipeline
+    participant ML as DenseNet-121 CPU
     participant Store as TemporaryResultStore
     participant DB as MongoDB
 
@@ -122,7 +149,7 @@ sequenceDiagram
     API->>Val: read_bounded_upload() + validate & strip PHI
     Val->>ML: Canonical 224x224 RGB tensor (mean=0.50591, std=0.25116)
     ML-->>API: 4 logits + 4 sigmoid scores + timings_ms
-    API->>Store: Store sanitized record (result_id, save_token, owner_id)
+    API->>Store: Cache sanitized record (result_id, save_token, owner_id)
     API-->>UI: 200 OK (persisted_in_database=false)
 
     Note over UI,DB: Explicit user action required before DB write
@@ -138,6 +165,7 @@ sequenceDiagram
 ## 4. On-Demand Grad-CAM Sequence
 
 ```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'background': '#0B1020', 'primaryColor': '#111827', 'primaryBorderColor': '#8B5CF6', 'primaryTextColor': '#F8FAFC', 'actorBkg': '#111827', 'actorBorder': '#8B5CF6', 'actorTextColor': '#F8FAFC', 'signalColor': '#22D3EE', 'signalTextColor': '#F8FAFC', 'noteBkgColor': '#1E293B', 'noteBorderColor': '#22D3EE', 'noteTextColor': '#F8FAFC'}}}%%
 sequenceDiagram
     autonumber
     participant UI as GradCamWorkspace.tsx
@@ -145,7 +173,7 @@ sequenceDiagram
     participant Exp as ExplainabilityService
     participant CAM as DenseNetGradCAM (norm5)
 
-    Note over UI: Explicit click only; switching target class never auto-runs CPU pass
+    Note over UI: Explicit click only — switching target class never auto-runs CPU pass
     UI->>API: Form(file, target_class, alpha) + Bearer JWT
     API->>Exp: validate_parameters(target_class, alpha) BEFORE buffering upload
     Exp-->>API: canonical_class, validated alpha in [0.05, 0.95]
