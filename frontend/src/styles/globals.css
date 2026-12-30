@@ -1,0 +1,231 @@
+@import './tokens.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background-color: var(--bg-void);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
+}
+
+#root {
+  min-height: 100vh;
+  width: 100%;
+  position: relative;
+}
+
+/* Subtle scientific background grid + ambient gradients */
+.mv-ambient-bg {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    radial-gradient(circle at 14% 10%, rgba(94, 231, 242, 0.08), transparent 36%),
+    radial-gradient(circle at 86% 18%, rgba(167, 139, 250, 0.07), transparent 34%),
+    radial-gradient(circle at 50% 90%, rgba(124, 140, 255, 0.05), transparent 40%),
+    linear-gradient(to right, rgba(155, 170, 192, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(155, 170, 192, 0.03) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+}
+
+/* Typography helpers */
+.mono {
+  font-family: var(--font-mono);
+}
+
+h1,
+h2,
+h3,
+h4,
+p {
+  margin-top: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-cyan);
+  outline-offset: 2px;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg-void);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(155, 170, 192, 0.22);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(94, 231, 242, 0.36);
+}
+
+/* Glass & Card surfaces */
+.mv-surface {
+  background: var(--surface-1);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.mv-surface-glass {
+  background: var(--surface-glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+/* Skeleton shimmer */
+@keyframes mvSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes mvShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.mv-skeleton {
+  background: linear-gradient(
+    90deg,
+    rgba(22, 34, 56, 0.8) 25%,
+    rgba(94, 231, 242, 0.1) 50%,
+    rgba(22, 34, 56, 0.8) 75%
+  );
+  background-size: 200% 100%;
+  animation: mvShimmer 1.6s infinite linear;
+  border-radius: var(--radius-sm);
+}
+
+/* Pulsing status indicator */
+@keyframes mvPulseRing {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.7;
+  }
+  70% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+}
+
+.mv-status-dot {
+  position: relative;
+  display: inline-flex;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.mv-status-dot--pulse::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: inherit;
+  animation: mvPulseRing 1.9s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+}
+
+/* Responsive grid helpers */
+.mv-grid-auto-fit {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.mv-shell {
+  display: flex;
+  min-height: 100vh;
+  position: relative;
+  z-index: 1;
+}
+
+.mv-desktop-sidebar {
+  display: flex;
+}
+
+.mv-mobile-menu-btn {
+  display: none;
+}
+
+.mv-main-column {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.mv-page-container {
+  width: 100%;
+  max-width: 1420px;
+  margin: 0 auto;
+  padding: 24px 28px 48px;
+}
+
+@media (max-width: 1024px) {
+  .mv-desktop-sidebar {
+    display: none !important;
+  }
+  .mv-mobile-menu-btn {
+    display: inline-flex !important;
+  }
+  .mv-page-container {
+    padding: 18px 16px 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mv-skeleton,
+  .mv-status-dot--pulse::after {
+    animation: none !important;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
+}
