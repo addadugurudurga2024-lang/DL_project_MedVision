@@ -1,0 +1,88 @@
+services:
+  mongodb:
+    image: mongo:8.0
+    container_name: medvision-mongodb
+    restart: unless-stopped
+    networks:
+      - backend_net
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: "${MONGO_ROOT_USER:?Set MONGO_ROOT_USER in environment}"
+      MONGO_INITDB_ROOT_PASSWORD: "${MONGO_ROOT_PASSWORD:?Set MONGO_ROOT_PASSWORD in environment}"
+      MONGO_APP_USER: "${MONGO_APP_USER:?Set MONGO_APP_USER in environment}"
+      MONGO_APP_PASSWORD: "${MONGO_APP_PASSWORD:?Set MONGO_APP_PASSWORD in environment}"
+      MONGODB_DATABASE: "${MONGODB_DATABASE:-medvision_ai}"
+    volumes:
+      - medvision_mongo_data:/data/db
+      - ./deploy/mongo-init.js:/docker-entrypoint-initdb.d/01-init-app-user.js:ro
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "mongosh --username \"$$MONGO_INITDB_ROOT_USERNAME\" --password \"$$MONGO_INITDB_ROOT_PASSWORD\" --authenticationDatabase admin --quiet --eval \"db.adminCommand('ping').ok\" | grep -q 1",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: medvision-backend
+    restart: unless-stopped
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    networks:
+      - backend_net
+      - edge_net
+    # Exposed strictly inside Docker network behind Nginx reverse proxy (prevents X-Forwarded-For spoofing)
+    expose:
+      - "8000"
+    environment:
+      ENVIRONMENT: "production"
+      AUTH_REQUIRED: "true"
+      JWT_SECRET_KEY: "${JWT_SECRET_KEY:?Set a strong 32+ char JWT_SECRET_KEY in environment}"
+      JWT_EXPIRE_MINUTES: "60"
+      METRICS_ALLOWED_ROLES: "${METRICS_ALLOWED_ROLES:-operator,admin}"
+      RATE_LIMIT_ENABLED: "true"
+      RATE_LIMIT_INFERENCE_PER_MINUTE: "12"
+      RATE_LIMIT_AUTH_PER_MINUTE: "20"
+      RATE_LIMIT_DEFAULT_PER_MINUTE: "120"
+      TRUST_PROXY_HEADERS: "true"
+      ENABLE_HSTS: "${ENABLE_HSTS:-false}"
+      MONGODB_URI: "mongodb://${MONGO_APP_USER}:${MONGO_APP_PASSWORD}@mongodb:27017/${MONGODB_DATABASE:-medvision_ai}?authSource=${MONGODB_DATABASE:-medvision_ai}"
+      MONGODB_DATABASE: "${MONGODB_DATABASE:-medvision_ai}"
+      CORS_ORIGINS: "${CORS_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080}"
+      MODEL_CHECKPOINT_REL_PATH: "artifacts/models/densenet121/baseline_epoch1/best_model.pth"
+      EXPECTED_CHECKPOINT_SHA256: "4f7fa8bbba4e9fc9c5928ef89992095c4d6311404f9af365f7a2f63b4e47062f"
+      PYTORCH_CPU_THREADS: "4"
+      MAX_CONCURRENT_INFERENCE: "1"
+      MAX_INFERENCE_QUEUE_WAITERS: "4"
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        VITE_API_BASE_URL: "/"
+    container_name: medvision-frontend
+    restart: unless-stopped
+    networks:
+      - edge_net
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:80"
+
+networks:
+  backend_net:
+    driver: bridge
+    internal: true
+  edge_net:
+    driver: bridge
+
+volumes:
+  medvision_mongo_data:

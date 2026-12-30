@@ -1,0 +1,25 @@
+# MedVision AI — Phase 3: DenseNet-121 Model Configuration
+# Location: configs/model_config.yaml
+
+model:
+  architecture: "DenseNet-121"
+  backbone: "densenet121"
+  pretrained: false
+  weights: null  # Mandatory: randomly initialized from scratch, no ImageNet pretraining
+  input_channels: 3
+  input_size: [224, 224]
+  num_classes: 4
+  target_classes:
+    - "Cardiomegaly"
+    - "Effusion"
+    - "Pneumonia"
+    - "Pneumothorax"
+  classifier:
+    in_features: 1024
+    out_features: 4
+    bias: true
+    dropout_rate: 0.0  # Standard DenseNet-121 baseline without arbitrary dropout
+  initialization:
+    method: "torchvision_random"  # Random initialization (Kaiming normal for convs, uniform for linear)
+    seed: 42
+

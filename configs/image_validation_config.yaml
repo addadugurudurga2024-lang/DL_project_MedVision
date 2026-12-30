@@ -1,0 +1,128 @@
+# ==============================================================================
+# MedVision AI — Phase 7: Defensive Image Validation Configuration
+# Location: configs/image_validation_config.yaml
+# ==============================================================================
+
+validation:
+  version: "1.0.0"
+  description: "Configuration parameters for defensive input validation, decoding, and screening."
+
+  # ----------------------------------------------------------------------------
+  # File-Level Size Boundaries (Enforced in Stage 7.2)
+  # ----------------------------------------------------------------------------
+  file_limits:
+    # Maximum permitted file sizes in bytes
+    max_raster_size_bytes: 31457280   # 30 MB (Standard PNG / JPEG chest radiographs)
+    max_dicom_size_bytes: 52428800    # 50 MB (Uncompressed high-resolution DICOM)
+    header_read_bytes: 256            # Number of bytes read for magic signature verification
+    min_file_size_bytes: 1            # Zero-byte files are strictly rejected
+
+  # ----------------------------------------------------------------------------
+  # Image Dimensional Boundaries (Enforced in Stage 7.3 & 7.4)
+  # ----------------------------------------------------------------------------
+  dimension_limits:
+    min_width: 64                     # Scans below 64x64 are medically uninterpretable
+    min_height: 64
+    max_width: 4096                   # Bounded to protect 16 GB CPU system memory
+    max_height: 4096
+    min_aspect_ratio: 0.33            # Bounded aspect ratios (0.33 to 3.0)
+    max_aspect_ratio: 3.0
+    max_image_pixels: 17000000        # Pillow DecompressionBomb threshold (~4096 x 4150)
+    target_canonical_mode: "RGB"      # Canonical color representation for ML bridge
+
+  # ----------------------------------------------------------------------------
+  # Supported Formats and Signature Definitions
+  # ----------------------------------------------------------------------------
+  formats:
+    png:
+      enabled: true
+      canonical_name: "png"
+      mime_types:
+        - "image/png"
+      permitted_extensions:
+        - ".png"
+      magic_bytes_hex:
+        - "89504e470d0a1a0a"          # Standard 8-byte PNG signature
+      offset: 0
+
+    jpeg:
+      enabled: true
+      canonical_name: "jpeg"
+      mime_types:
+        - "image/jpeg"
+        - "image/pjpeg"
+      permitted_extensions:
+        - ".jpg"
+        - ".jpeg"
+      magic_bytes_hex:
+        - "ffd8ff"                    # Standard JPEG Start-Of-Image (SOI) marker
+      offset: 0
+
+    dicom:
+      enabled: true
+      canonical_name: "dicom"
+      mime_types:
+        - "application/dicom"
+        - "application/octet-stream"
+      permitted_extensions:
+        - ".dcm"
+        - ".dicom"
+        - ""                          # DICOM files may legitimately lack file extension
+      preamble_length: 128
+      magic_bytes_hex:
+        - "4449434d"                  # ASCII 'DICM' at byte offset 128
+      offset: 128
+
+  # ----------------------------------------------------------------------------
+  # Content Screening Rules (Enforced in Stage 7.5)
+  # ----------------------------------------------------------------------------
+  content_screening:
+    min_intensity_std: 1.0            # Dynamic range threshold: flat/blank images rejected
+    min_unique_intensities: 5         # Rejects binary/heavily quantized artifacts
+    allowed_modalities:
+      - "CR"                          # Computed Radiography
+      - "DX"                          # Digital Radiography
+      - "RG"                          # Radiographic Imaging
+    rejected_modalities:
+      - "CT"                          # Computed Tomography
+      - "MR"                          # Magnetic Resonance
+      - "MRI"
+      - "US"                          # Ultrasound
+      - "NM"                          # Nuclear Medicine
+      - "PT"                          # Positron Emission Tomography
+      - "XA"                          # X-Ray Angiography
+    allowed_body_parts:
+      - "CHEST"
+      - "THORAX"
+    rejected_body_parts:
+      - "HEAD"
+      - "BRAIN"
+      - "SKULL"
+      - "KNEE"
+      - "HAND"
+      - "FOOT"
+      - "PELVIS"
+      - "ABDOMEN"
+      - "SPINE"
+      - "ANKLE"
+      - "WRIST"
+    allowed_view_positions:
+      - "PA"                          # Posteroanterior
+      - "AP"                          # Anteroposterior
+    rejected_view_positions:
+      - "LATERAL"
+      - "LAT"
+      - "LL"
+      - "RL"
+
+  # ----------------------------------------------------------------------------
+  # Security and Privacy Rules
+  # ----------------------------------------------------------------------------
+  security:
+    enforce_signature_verification: true
+    reject_spoofed_extensions: true
+    allow_extensionless_rasters: true
+    strip_dicom_phi_tags: true
+    allow_indeterminate_to_inference: false
+    log_internal_paths: false
+

@@ -1,0 +1,54 @@
+# MedVision AI — Phase 3: DenseNet-121 Training Configuration
+# Location: configs/training_config.yaml
+
+project:
+  name: "MedVision AI"
+  phase: "Phase 3: DenseNet-121 Training from Scratch"
+  random_seed: 42
+
+hardware:
+  device: "cpu"
+  num_threads: 4  # Controlled intra-op CPU threads on 12-core host
+  memory_safety_limit_mb: 12000  # Abort safely if process exceeds 12 GB RAM
+
+data:
+  train_csv: "artifacts/splits/train.csv"
+  val_csv: "artifacts/splits/validation.csv"
+  test_csv: "artifacts/splits/test.csv"  # Strictly excluded from training
+  image_size: 224
+  channels: 3
+  batch_size: 4  # Conservative baseline CPU batch size (benchmarked before full run)
+  num_workers: 0  # 0 for Windows CPU stability
+  pin_memory: false
+
+training:
+  epochs: 10
+  optimizer:
+    name: "AdamW"
+    lr: 0.0001
+    weight_decay: 0.0001
+    betas: [0.9, 0.999]
+    eps: 1.0e-8
+  scheduler:
+    name: "ReduceLROnPlateau"
+    mode: "min"
+    factor: 0.5
+    patience: 2
+    min_lr: 1.0e-6
+  loss:
+    criterion: "BCEWithLogitsLoss"
+    use_pos_weights: true
+    pos_weights_artifact: "artifacts/dataset_analysis/phase_2/imbalance_sampling_analysis.json"
+  early_stopping:
+    enabled: true
+    patience: 3
+    min_delta: 0.0001
+    mode: "min"
+  checkpoint:
+    save_dir: "artifacts/models/densenet121"
+    best_model_name: "best_model.pth"
+    last_model_name: "last_checkpoint.pth"
+  logging:
+    log_dir: "artifacts/training/densenet121"
+    log_interval_batches: 50
+
