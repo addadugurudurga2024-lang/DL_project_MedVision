@@ -1,4 +1,4 @@
-# MedVision AI (RADiX) — Explainable Chest X-Ray Research Platform
+# MedVision AI (RADiX) — Specialized thoracic imaging and intelligent classification.
 
 [![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](backend/requirements.txt)
 [![PyTorch](https://img.shields.io/badge/PyTorch-DenseNet--121-EE4C2C?logo=pytorch&logoColor=white)](ml/models/densenet121_model.py)
