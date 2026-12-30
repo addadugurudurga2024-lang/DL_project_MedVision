@@ -1,0 +1,27 @@
+# MedVision AI - Backend API, ML CPU Inference & Validation Dependencies
+# For CPU-only PyTorch wheels on Linux/Docker, use:
+#   pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.5.0,<3.0.0" "torchvision>=0.20.0,<1.0.0"
+# before installing remaining requirements cleanly without CUDA packages.
+
+# Web API & Configuration
+fastapi>=0.115.0,<1.0.0
+uvicorn[standard]>=0.30.0,<1.0.0
+pydantic>=2.7.0,<3.0.0
+pydantic-settings>=2.2.0,<3.0.0
+python-dotenv>=1.0.0,<2.0.0
+python-multipart>=0.0.9,<1.0.0
+httpx>=0.27.0,<1.0.0
+requests>=2.32.0,<3.0.0
+
+# Persistence & System Telemetry
+pymongo>=4.10.0,<5.0.0
+psutil>=5.9.0,<8.0.0
+
+# ML Inference, Image Processing & Phase 7 Validation (CPU-Only)
+numpy>=2.0.0,<3.0.0
+pillow>=11.0.0,<14.0.0
+pydicom>=3.0.0,<4.0.0
+opencv-python-headless>=4.10.0,<6.0.0
+PyYAML>=6.0.0,<7.0.0
+torch>=2.5.0,<3.0.0
+torchvision>=0.20.0,<1.0.0
